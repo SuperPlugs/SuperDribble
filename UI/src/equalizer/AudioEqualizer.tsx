@@ -8,7 +8,7 @@ import { ArrowLeft, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { audioService } from "@/lib/audioService";
 import EQ_PRESETS, { EQPreset } from "@/constants/eq_presets";
-import { PRESET_IMPORT_ERROR, parseEQPresetFile } from "@/utils/eq-preset-import";
+import { readEQPresetFile } from "@/utils/eq-preset-import";
 
 const LuaPresetManager = React.lazy(() =>
   import("./LuaPresetManager").then((module) => ({
@@ -126,20 +126,15 @@ function PresetsDropdown({
     const input = document.createElement('input')
     input.type = 'file'
     input.accept = '.json'
-    input.onchange = () => {
+    input.onchange = async () => {
       const file = input.files?.[0]
       if (!file) return
-      const reader = new FileReader()
-      reader.onload = () => {
-        const result = parseEQPresetFile(String(reader.result))
-        if ('error' in result) {
-          toast.error(result.error)
-        } else {
-          onImport(result.preset)
-        }
+      const result = await readEQPresetFile(file)
+      if ('error' in result) {
+        toast.error(result.error)
+      } else {
+        onImport(result.preset)
       }
-      reader.onerror = () => toast.error(PRESET_IMPORT_ERROR)
-      reader.readAsText(file)
     }
     input.click()
   }, [onImport])

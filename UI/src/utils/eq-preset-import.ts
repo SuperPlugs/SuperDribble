@@ -41,3 +41,15 @@ export function parseEQPresetFile(source: string): EQPresetImportResult {
 
   return { preset: { name, values: gains as number[] } };
 }
+
+export async function readEQPresetFile(
+  file: Pick<Blob, "text">,
+): Promise<EQPresetImportResult> {
+  let source: string;
+  try {
+    source = await file.text();
+  } catch {
+    return failure;
+  }
+  return parseEQPresetFile(source);
+}
