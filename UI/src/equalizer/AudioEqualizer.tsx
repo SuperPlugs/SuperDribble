@@ -5,8 +5,10 @@ import React, {
   useEffect,
 } from "react";
 import { ArrowLeft, LoaderCircle } from "lucide-react";
+import { toast } from "sonner";
 import { audioService } from "@/lib/audioService";
 import EQ_PRESETS, { EQPreset } from "@/constants/eq_presets";
+import { PRESET_IMPORT_ERROR, parseEQPresetFile } from "@/utils/eq-preset-import";
 
 const LuaPresetManager = React.lazy(() =>
   import("./LuaPresetManager").then((module) => ({
@@ -129,20 +131,14 @@ function PresetsDropdown({
       if (!file) return
       const reader = new FileReader()
       reader.onload = () => {
-        try {
-          const data = JSON.parse(reader.result as string)
-          const values = Array.isArray(data.values)
-            ? data.values
-            : Array.isArray(data.bands)
-              ? data.bands
-              : null
-          if (data.name && values && values.length === 10) {
-            onImport({ name: data.name, values: values.map((v: unknown) => Number(v) || 0) })
-          }
-        } catch {
-          // ignore malformed files
+        const result = parseEQPresetFile(String(reader.result))
+        if ('error' in result) {
+          toast.error(result.error)
+        } else {
+          onImport(result.preset)
         }
       }
+      reader.onerror = () => toast.error(PRESET_IMPORT_ERROR)
       reader.readAsText(file)
     }
     input.click()
